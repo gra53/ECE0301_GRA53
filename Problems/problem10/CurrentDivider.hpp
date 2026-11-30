@@ -9,6 +9,7 @@ class CurrentDivider : public Network
 {
 private:
   // TODO: little to no here, only add private ones when necessary
+  void set_node1_voltage();
 
 public:
   CurrentDivider(double c, double res[], int num_res);

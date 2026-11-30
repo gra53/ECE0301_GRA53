@@ -23,6 +23,16 @@ bool compare_double(double val1, double val2)
   return (diff <= THRESHOLD);
 }
 
+void foo(double v, double r[], int n) //wrapper function so we can validate exceptions thrown in the constructor
+{
+  VoltageDivider div(v, r, n);
+}
+
+void foo2(double c, double r[], int n)
+{
+  CurrentDivider div(c, r, n);
+}
+
 // VoltageSource class unit tests
 TEST_CASE("Network: Test VoltageSource", "[network]")
 {
@@ -199,22 +209,97 @@ TEST_CASE("Network: Test overriding and dynamic binding", "[network]")
 
 // Uncomment these partial test cases when you are ready to test the dividers.
 
-// TEST_CASE("Network: Test VoltageDivider", "[network]")
-// {
-//   double voltage = 5.0;
-//   const int num = 2;
-//   double res[num] = {200, 400};
-//   VoltageDivider div(voltage, res, num);
+TEST_CASE("Network: Test VoltageDivider", "[network]")
+{
+  double voltage = 5.0;
+  const int num = 2;
+  double res[num] = {200, 400};
+  VoltageDivider div(voltage, res, num);
 
-//   // TODO
-// }
+  REQUIRE(div.get_num_components() == num + 1);
+  REQUIRE(div.get_num_nodes() == num + 1);
 
-// TEST_CASE("Network: Test CurrentDivider", "[network]")
-// {
-//   double current = 0.006;
-//   const int num = 2;
-//   double res[num] = {15000, 75000};
-//   CurrentDivider div(current, res, num);
+  //test initiation
+  REQUIRE(compare_double(div.get_source_voltage(), voltage));
+  REQUIRE(div.get_num_resistors() == 2);
+  for(int i=0; i<div.get_num_resistors(); i++)
+  {
+    REQUIRE(compare_double(div.get_resistance(i), res[i]));
+  }
 
-//   // TODO
-// }
+  //test node voltages against component voltages to make sure the constructor properly builds a data representation of the circuit
+  REQUIRE(div.get_node_voltage(0) == 0.0);
+  REQUIRE(compare_double(div.get_source_voltage(), div.get_node_voltage(1)));
+  REQUIRE(compare_double(div.get_resistor_voltage(0), div.get_node_voltage(1) - div.get_node_voltage(2)));
+  REQUIRE(compare_double(div.get_resistor_voltage(1), div.get_node_voltage(2)));
+
+  //test current getter
+  REQUIRE(compare_double(div.get_loop_current(), 5.0 / (200 + 400)));
+
+  //test exceptions
+  REQUIRE_THROWS_AS(div.get_resistance(2), std::out_of_range);
+  REQUIRE_THROWS_AS(div.get_resistor_voltage(2), std::out_of_range);
+  REQUIRE_THROWS_AS(div.set_resistance(2, 1000), std::out_of_range);
+  REQUIRE_THROWS_AS(div.set_resistance(1, -1.0), std::invalid_argument);
+  
+  REQUIRE_THROWS_AS(foo(voltage, {}, 0), std::invalid_argument);
+}
+
+TEST_CASE("Network: Test CurrentDivider", "[network]")
+{
+  double current = 0.006;
+  const int num = 2;
+  double res[num] = {15000, 75000};
+  CurrentDivider div(current, res, num);
+
+  //test initialization
+  REQUIRE(compare_double(div.get_source_current(), current));
+  REQUIRE(div.get_num_components() == 3);
+  REQUIRE(div.get_num_nodes() == 2);
+  REQUIRE(div.get_num_resistors() == 2);
+  for(int i=0; i<div.get_num_resistors(); i++)
+  {
+    REQUIRE(compare_double(div.get_resistance(i), res[i]));
+  }
+
+  //test voltagesof each component
+  REQUIRE(div.get_node_voltage(0) == 0);
+  for(int i=0; i<div.get_num_components(); i++)
+  {
+    REQUIRE(compare_double(div.get_component_voltage(i), (1.0 / (1.0 / 15000 + 1.0 / 75000)) * 0.006));
+  }
+
+  //test currents of each component
+  for(int i=0; i<div.get_num_resistors(); i++)
+  {
+    REQUIRE(compare_double(div.get_resistor_current(i), div.get_resistor_voltage() / div.get_resistance(i)));
+  }
+  
+  //test exceptions
+  REQUIRE_THROWS_AS(div.get_resistance(2), std::out_of_range);
+  REQUIRE_THROWS_AS(div.get_resistor_current(2), std::out_of_range);
+  REQUIRE_THROWS_AS(div.set_resistance(2, 1000), std::out_of_range);
+  REQUIRE_THROWS_AS(div.set_resistance(1, -0.001), std::invalid_argument);
+
+  REQUIRE_THROWS_AS(foo2(current, {}, 0), std::invalid_argument);
+} 
+
+TEST_CASE("Network: Test PracticalVsCircuit", "[network]")
+{
+  //instantiate with no errors
+  double voltage = 5.0;
+  double rs = 500;
+  double rl = 1500;
+  PracticalVsCircuit div(voltage, rs, rl);
+  
+  //test getters
+  REQUIRE(compare_double(div.get_source_voltage(), (voltage - rs * div.get_component_current(1)) )); 
+  REQUIRE(compare_double(div.get_load_power(), (std::pow(div.get_resistor_voltage(1), 2) / rl) ));
+
+  //test setters/modifiers
+  REQUIRE_NOTHROW(div.set_load(0.0));
+  REQUIRE(compare_double(div.get_load_power(), -1.0));
+  REQUIRE_THROWS_AS(div.set_load(-0.1), std::invalid_argument);
+  REQUIRE_FALSE(div.maximum_power_transfer(2000));
+  REQUIRE(div.maximum_power_transfer(rs)); //returns true if rs == rl
+}
