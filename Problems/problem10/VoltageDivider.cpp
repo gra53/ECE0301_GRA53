@@ -62,8 +62,9 @@ double VoltageDivider::get_resistor_voltage(int res_idx) const
 }
 
 double VoltageDivider::get_resistance(int res_idx) const
-{
-    return get_component_value(res_idx + 1); //also validates index 
+{   
+    if(res_idx < 0) throw std::out_of_range("Resistance index must be greater than or equal to 0");
+    return get_component_value(res_idx + 1); //also validates index is less than size
 }
 
 double VoltageDivider::get_loop_current() const
@@ -79,6 +80,7 @@ void VoltageDivider::set_source_voltage(double v)
 
 void VoltageDivider::set_resistance(int res_idx, double res)
 {
+    if(res_idx < 0) throw std::out_of_range("Resistance index must be greater than or equal to 0");
     if(res < 0) //validate resistance
     {
         throw std::invalid_argument("Resistance must be positive or zero");
