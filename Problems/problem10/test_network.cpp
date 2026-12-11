@@ -303,3 +303,119 @@ TEST_CASE("Network: Test PracticalVsCircuit", "[network]")
   REQUIRE_FALSE(div.maximum_power_transfer(2000));
   REQUIRE(div.maximum_power_transfer(rs)); //returns true if rs == rl
 }
+
+TEST_CASE("resistance swap", "[checkoff]")
+{
+  //initialize voltage divider with 4 resistors all of different resistances and arbitrary voltage
+  double r1 = 1000.0, r2 = 2000.0, r3 = 2500.0, r4 = 3000.0;
+  double voltage = 5.0;
+  double res[] = {r1, r2, r3, r4};
+  VoltageDivider vd(voltage, res, 4);
+
+  //store voltage across last two resistances (resistor indexes 2 and 3)
+  double v_across_r3 = vd.get_resistor_voltage(2);
+  double v_across_r4 = vd.get_resistor_voltage(3);
+
+  //swap resistances of resistors 1 and 2 (resistor indexes 0 and 1) 
+  vd.set_resistance(0, r2);
+  vd.set_resistance(1, r1);
+
+  //according to Ohm's law and resistors in series, voltage across resistors 3 and 4 should be unchanged
+  REQUIRE(compare_double(v_across_r3, vd.get_resistor_voltage(2)));
+  REQUIRE(compare_double(v_across_r4, vd.get_resistor_voltage(3)));
+}
+
+// TEST_CASE("derived Potentiometer class", "[checkoff]")
+// {
+//   //create Potentiometer derived class from base class VoltageDivider
+//   class Potentiometer : public VoltageDivider 
+//   {
+//   private:
+//     double wiper_ratio; //k
+//     double r_total; //rt
+//   public:
+//     Potentiometer(double vs, double rt, double k) : VoltageDivider(vs, std::vector<double>{(1.0-k) * rt, k * rt}.data(), 2) //also checks if 0 <= k <= 1 because otherwise r1 or r2 will be negative which throws an exception
+//     {
+//       r_total = rt;
+//       wiper_ratio = k;
+//     }
+
+//     void set_wiper(double k)
+//     {
+//       //inherited set_resistance will throw for invalid k
+//       set_resistance(0, (1.0 - k) * r_total);
+//       set_resistance(1, k * r_total); 
+
+//       //set wiper_ratio
+//       wiper_ratio = k;
+//     }
+//     double get_output_voltage() const
+//     {
+//       return get_resistor_voltage(1); //that simple
+//     }
+//   };
+
+//   //test Potentiometer derived class
+
+//   //init
+//   double v = 5.0;
+//   double rt = 1500;
+//   double k = 0.5;
+//   Potentiometer pot(v, rt, k);
+
+//   //testing
+//   REQUIRE(compare_double(pot.get_resistance(0), (1.0 - k) * rt));
+//   REQUIRE(compare_double(pot.get_resistance(1), k * rt));
+
+//   REQUIRE(compare_double(pot.get_output_voltage(), k * rt));
+  
+//   REQUIRE_THROWS_AS(pot.set_wiper(-1), std::invalid_argument); //negative k will cause set_resistance called in set_wiper to throw an invalid_argument exception.
+//   REQUIRE_THROWS_AS(pot.set_wiper(1.1), std::invalid_argument);
+
+//   k = 0.3;
+//   pot.set_wiper(k);
+
+//   REQUIRE(compare_double(pot.get_resistance(0), (1.0 - k) * rt));
+//   REQUIRE(compare_double(pot.get_resistance(1), k * rt));
+
+//   REQUIRE(compare_double(pot.get_output_voltage(), k * rt));
+// }
+
+TEST_CASE("Checkoff 10 Task C: Potentiometer", "[checkoff]") {
+  
+  //create Potentiometer derived class from base class VoltageDivider
+  class Potentiometer : public VoltageDivider 
+  {
+  private:
+    double wiper_ratio; //k
+    double r_total; //rt
+  public:
+    Potentiometer(double vs, double rt, double k) : VoltageDivider(vs, std::vector<double>{(1.0-k) * rt, k * rt}.data(), 2) //also checks if 0 <= k <= 1 because otherwise r1 or r2 will be negative which throws an exception
+    {
+      r_total = rt;
+      wiper_ratio = k;
+    }
+
+    void set_wiper(double k)
+    {
+      //inherited set_resistance will throw for invalid k
+      set_resistance(0, (1.0 - k) * r_total);
+      set_resistance(1, k * r_total); 
+
+      //set wiper_ratio
+      wiper_ratio = k;
+    }
+    double get_output_voltage() const
+    {
+      return get_resistor_voltage(1); //that simple
+    }
+  };
+
+  Potentiometer pot(10.0, 10000, 0.25);
+  REQUIRE(std::abs(pot.get_output_voltage() - 2.5) < 1e-9);
+  pot.set_wiper(0.6);
+  REQUIRE(std::abs(pot.get_output_voltage() - 6.0) < 1e-9);
+  REQUIRE(std::abs(pot.get_loop_current() - 0.001) < 1e-9);
+  pot.set_wiper(1.0);
+  REQUIRE(std::abs(pot.get_output_voltage() - 10.0) < 1e-9);
+}
