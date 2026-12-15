@@ -57,7 +57,7 @@ public:
       bool export_trace(std::ostream &out, int steps);
 
 private:
-      Grid simgrid; // TODO (Milestone 1): Grid<Agent> simgrid;
+      Grid<Agent> simgrid; // TODO (Milestone 1): Grid<Agent> simgrid;
       Location loc_from_direction(Location loc, Direction dir);
       void update_acorn(Location loc);
       void update_squirrel(Location loc);
