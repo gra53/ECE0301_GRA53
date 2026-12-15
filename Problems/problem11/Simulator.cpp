@@ -33,7 +33,34 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
 
 void Simulator::update_acorn(Location loc)
 {
-  // TODO
+  Agent* acorn = simgrid.get_cell(loc);
+  if(acorn->can_act())
+  { 
+    //counter makes sure we only check each neighbor of acorn once
+    int counter = 0;
+    while(counter < Acorn::MOVES)
+    {   
+
+      //get the location of where the new acorn will theortetically be birthed
+      Location next_acorn_loc = loc_from_direction(loc, acorn->action());
+
+      //if that location is empty, proceed with the update
+      if(get_type(next_acorn_loc) == NONE)
+      {
+        set(next_acorn_loc, ACORN);
+        acorn->act();
+        return;
+      }
+
+      //otherwise, update growth direction of acorn
+      acorn->next_action();
+      
+    }
+  }
+  else
+  {
+    acorn->energize(0);
+  }
 }
 
 void Simulator::update_squirrel(Location loc)
@@ -63,19 +90,68 @@ int Simulator::size() const
 
 AgentType Simulator::get_type(Location loc) const
 {
-  // TODO
-  return NONE;
+  //use grid function to get agent at location. dynamic binding because we are utilizing polymorphism
+  Agent* cell = simgrid.get_cell(loc);
+
+  //if its null, return NONE
+  if(cell == nullptr)
+  {
+    return NONE;
+  }
+
+  //otherwise return the type of the retreived agent
+  return cell->get_type();
 }
 
 bool Simulator::set(Location loc, AgentType atype)
 {
-  // TODO
-  return false;
+  //if the agent type passed is NONE or if the grid location is already occupied, return false
+  if(atype == NONE || get_type(loc) != NONE)
+  {
+    return false;
+  }
+
+  //create an empty pointer to an Agent object
+  Agent* a = nullptr;
+
+  //assign a new derived Agent pointer to the empty pointer depending on the passed agent type
+  switch(atype)
+  {
+    case ACORN:
+      a = new Acorn();
+      break;
+    case SQUL:
+      a = new Squirrel();
+      break;
+    case FOX:
+      a = new Fox();
+      break;
+  }
+
+  //update grid
+  simgrid.set_cell(loc, a);
+  return true;
 }
 
 bool Simulator::done() const
 {
-  // TODO
+  //store grid size so it isn't recomputed
+  int grid_size = simgrid.get_size();
+
+  //iterate over entire grid 
+  for(int r=0; r<grid_size; r++)
+  {
+    for(int c=0; c<grid_size; c++)
+    { 
+      //if we find a cell that is neither empty nor an Acorn, then the simulation is not over
+      if(!(get_type(Location{r, c}) == NONE || get_type(Location{r, c}) == ACORN))
+      {
+        return false;
+      }
+    }
+  }
+
+  //if we get thru the whole grid without finding a FOX or SQUL, simulation is over
   return true;
 }
 

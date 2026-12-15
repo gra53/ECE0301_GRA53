@@ -6,51 +6,65 @@ const int Acorn::MOVES = 4;
 
 Acorn::Acorn()
 {
-    // TODO
+    energy = PHOTO_ENERGY;
+    lifetime = 0;
 }
 
 Acorn::Acorn(int e)
 {
-    // TODO
+    energy = e;
+    lifetime = 0;
 }
 
 AgentType Acorn::get_type() const
 {
-    // TODO
-    return NONE;
+    return ACORN;
 }
 
 int Acorn::get_energy() const
 {
-    // TODO
-    return 0;
+    return energy;
 }
 
 void Acorn::energize(int e)
 {
-    // TODO
+    energy += PHOTO_ENERGY + e;
 }
 
 Direction Acorn::action() const
 {
-    // TODO
-    return RIGHT;
+    switch(lifetime % 4)
+    {
+        case 0:
+            return LEFT;
+        case 1:
+            return UP;
+        case 2:
+            return RIGHT;
+        case 3:
+            return DOWN;
+    }
+    return LEFT;
 }
 
 Direction Acorn::next_action()
 {
-    // TODO
-    return RIGHT;
+    lifetime++;
+    return action();
 }
 
 bool Acorn::can_act() const
 {
-    // TODO
-    return false;
+    return energy >= GROW_ENERGY;
 }
 
 bool Acorn::act()
 {
-    // TODO
+    if(can_act())
+    {
+        energy -= GROW_ENERGY;
+        lifetime++;
+        return true;
+    }
     return false;
 }
