@@ -440,3 +440,14 @@ TEST_CASE("Simulator: the whole park", "[simulator]")
 }
 
 // TODO: Your test cases here (Section 5 of the problem statement)
+TEST_CASE("Simulator: GRA53 test cases", "[simulator]")
+{
+  Simulator si(5);
+  REQUIRE(si.set(Location{0, 2}, ACORN));
+  REQUIRE(si.set(Location{0, 3}, SQUL));
+  REQUIRE(si.set(Location{1, 2}, FOX));
+  si.export_animation("gra53_test", 1, 50);
+  //there should only be one remaining agent after 1 step: the fox.
+
+  //SUCCESS after fixing a bug.
+}

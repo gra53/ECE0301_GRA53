@@ -41,8 +41,16 @@ void Simulator::update_acorn(Location loc)
     while(counter < Acorn::MOVES)
     {   
 
-      //get the location of where the new acorn will theortetically be birthed
+      //get the location of where the new acorn will theoretetically be birthed
       Location next_acorn_loc = loc_from_direction(loc, acorn->action());
+      
+      //make sure the next location is within grid bounds
+      if(next_acorn_loc.col < 0 || next_acorn_loc.col >= simgrid.get_size() || next_acorn_loc.row < 0 || next_acorn_loc.row >= simgrid.get_size())
+      {
+        acorn->next_action();
+        counter++;
+        continue;
+      }
 
       //if that location is empty, proceed with the update
       if(get_type(next_acorn_loc) == NONE)
@@ -54,7 +62,7 @@ void Simulator::update_acorn(Location loc)
 
       //otherwise, update growth direction of acorn
       acorn->next_action();
-      
+      counter++;
     }
   }
   else
@@ -79,7 +87,15 @@ void Simulator::update_squirrel(Location loc)
   while(counter < Squirrel::MOVES)
   {
     Location next_sqrl_loc = loc_from_direction(loc, sqrl->action());
-  
+
+    //make sure the next location is within grid bounds
+    if(next_sqrl_loc.col < 0 || next_sqrl_loc.col >= simgrid.get_size() || next_sqrl_loc.row < 0 || next_sqrl_loc.row >= simgrid.get_size())
+    {
+      sqrl->next_action();
+      counter++;
+      continue;
+    }
+
     AgentType next = get_type(next_sqrl_loc);
     if(next == NONE)
     {
@@ -97,16 +113,63 @@ void Simulator::update_squirrel(Location loc)
     {
       //try the next direction
       sqrl->next_action();
+      counter++;
     }
   }
-  
+
   //stuck squirell still pays energy and updates movement direction
   sqrl->act();
 }
 
 void Simulator::update_fox(Location loc)
 {
-  // TODO
+  Agent* fox = simgrid.get_cell(loc);
+
+  //kill dead fox
+  if(!fox->can_act())
+  {
+    remove(loc);
+    return;
+  }
+
+  //otherwise, update position
+  int counter = 0;
+  while(counter < Fox::MOVES)
+  {
+    Location next_fox_loc = loc_from_direction(loc, fox->action());
+
+    //make sure the next location is within grid bounds
+    if(next_fox_loc.col < 0 || next_fox_loc.col >= simgrid.get_size() || next_fox_loc.row < 0 || next_fox_loc.row >= simgrid.get_size())
+    {
+      fox->next_action();
+      counter++;
+      continue;
+    }
+  
+    AgentType next = get_type(next_fox_loc);
+    if(next == NONE)
+    {
+      simgrid.move(loc, next_fox_loc); //move fox
+      break;
+    }
+    else if(next == SQUL)
+    {
+      fox->energize(simgrid.get_cell(next_fox_loc)->get_energy()); //add energy of squirell to fox
+      remove(next_fox_loc);
+      simgrid.move(loc, next_fox_loc);
+      break;
+    }
+    else
+    {
+      //try the next direction
+      fox->next_action();
+      counter++;
+    }
+  }
+
+  //stuck fox still pays energy and updates movement direction
+  fox->act();
+
 }
 
 // Public methods.

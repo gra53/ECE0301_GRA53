@@ -1,55 +1,65 @@
 #include "Fox.hpp"
+#include <cmath>
 
 const int Fox::MOVES = 4;
 const int Fox::MOVE_ENERGY = 7;
 
 Fox::Fox()
 {
-  // TODO
+  energy = 7 * MOVE_ENERGY;
+  lifetime = 0;
 }
 
 Fox::Fox(int e)
 {
-  // TODO
+  energy = e;
+  lifetime = 0;
 }
 
 AgentType Fox::get_type() const
 {
-  // TODO
-  return NONE;
+  return FOX;
 }
 
 int Fox::get_energy() const
 {
-  // TODO
-  return 0;
+  return energy;
 }
 
 void Fox::energize(int e)
 {
-  // TODO
+  energy += e;
 }
 
 Direction Fox::action() const
 {
-  // TODO
-  return RIGHT;
+  switch(lifetime % MOVES)
+  {
+    case(3):
+      return LEFT;
+    default:
+      return UP;
+  }
 }
 
 Direction Fox::next_action()
 {
-  // TODO
-  return RIGHT;
+  lifetime++;
+  return action();
 }
 
 bool Fox::can_act() const
 {
-  // TODO
-  return false;
+  return energy > 0;
 }
 
 bool Fox::act()
 {
-  // TODO
+  if(can_act())
+  {
+    energy = std::max(0, energy - MOVE_ENERGY);
+    next_action();
+    return true;
+  }
   return false;
 }
