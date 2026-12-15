@@ -65,7 +65,43 @@ void Simulator::update_acorn(Location loc)
 
 void Simulator::update_squirrel(Location loc)
 {
-  // TODO
+  Agent* sqrl = simgrid.get_cell(loc);
+
+  //kill dead sqrl
+  if(!sqrl->can_act())
+  {
+    remove(loc);
+    return;
+  }
+
+  //otherwise, update position
+  int counter = 0;
+  while(counter < Squirrel::MOVES)
+  {
+    Location next_sqrl_loc = loc_from_direction(loc, sqrl->action());
+  
+    AgentType next = get_type(next_sqrl_loc);
+    if(next == NONE)
+    {
+      simgrid.move(loc, next_sqrl_loc); //move squirell
+      break;
+    }
+    else if(next == ACORN)
+    {
+      sqrl->energize(simgrid.get_cell(next_sqrl_loc)->get_energy()); //add energy of acorn to squirell
+      remove(next_sqrl_loc);
+      simgrid.move(loc, next_sqrl_loc);
+      break;
+    }
+    else
+    {
+      //try the next direction
+      sqrl->next_action();
+    }
+  }
+  
+  //stuck squirell still pays energy and updates movement direction
+  sqrl->act();
 }
 
 void Simulator::update_fox(Location loc)

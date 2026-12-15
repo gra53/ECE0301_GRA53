@@ -33,7 +33,7 @@ void Acorn::energize(int e)
 
 Direction Acorn::action() const
 {
-    switch(lifetime % 4)
+    switch(lifetime % MOVES)
     {
         case 0:
             return LEFT;
@@ -41,10 +41,9 @@ Direction Acorn::action() const
             return UP;
         case 2:
             return RIGHT;
-        case 3:
+        default:
             return DOWN;
     }
-    return LEFT;
 }
 
 Direction Acorn::next_action()
